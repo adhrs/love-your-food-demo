@@ -10,7 +10,6 @@
   :root { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }
   body { -webkit-tap-highlight-color: transparent; }
   .fade-in { animation: fadeIn 0.5s ease forwards; opacity: 0; }
-  @keyframes fadeIn { to { opacity: 1; transform: translateY(0); } }
   @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
   .pulse-dot { animation: pulseDot 1.4s ease-in-out infinite; }
   @keyframes pulseDot { 0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; } 40% { transform: scale(1); opacity: 1; } }
@@ -78,12 +77,10 @@
 
   <!-- Result Card -->
   <section id="resultCard" class="hidden">
-    <!-- Photo Preview -->
     <div id="photoPreviewWrap" class="mb-4 rounded-2xl overflow-hidden border border-stone-200 bg-stone-100">
       <img id="photoPreview" class="w-full h-48 sm:h-56 object-cover" alt="" />
     </div>
 
-    <!-- Headline -->
     <div class="bg-white rounded-3xl border border-stone-200 p-6 sm:p-8 shadow-sm fade-in">
       <p class="text-xs font-medium tracking-wider uppercase text-stone-400 mb-2">Was wir sehen</p>
       <h2 id="foodName" class="text-2xl font-semibold tracking-tight mb-3">—</h2>
@@ -99,19 +96,16 @@
         </div>
       </div>
 
-      <!-- The Reverse Question -->
       <div class="mt-5">
         <p class="text-xs font-medium tracking-wider uppercase text-emerald-700 mb-2">Wahrnehmungs-Check</p>
         <p id="reverseQuestion" class="text-lg leading-snug font-medium text-stone-800">—</p>
       </div>
 
-      <!-- Insight -->
       <div class="mt-5 pt-5 border-t border-stone-100">
         <p class="text-xs font-medium tracking-wider uppercase text-stone-400 mb-2">Was wirklich passiert</p>
         <p id="insight" class="text-sm leading-relaxed text-stone-700">—</p>
       </div>
 
-      <!-- Flag -->
       <div class="mt-5 flex items-start gap-3 bg-amber-50 border border-amber-100 rounded-2xl p-4">
         <svg class="w-5 h-5 text-amber-700 flex-shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
@@ -119,13 +113,12 @@
           <line x1="12" y1="17" x2="12.01" y2="17"/>
         </svg>
         <div>
-          <p class="text-xs font-semibold text-amber-900 mb-0.5">Mögliche Lücke</p>
+          <p class="text-xs font-semibold text-amber-900 mb-0.5">Was deinem Körper jetzt hilft</p>
           <p id="nutrientFlag" class="text-sm text-amber-900/80">—</p>
         </div>
       </div>
     </div>
 
-    <!-- CTA -->
     <div class="bg-stone-900 text-stone-100 rounded-3xl p-6 sm:p-7 mt-4 fade-in" style="animation-delay: 0.15s">
       <p class="text-xs font-medium tracking-wider uppercase text-emerald-400 mb-2">Empfehlung</p>
       <p id="cta" class="text-base sm:text-lg leading-snug font-medium mb-5">—</p>
@@ -135,12 +128,10 @@
       <p class="text-xs text-stone-500 mt-3 text-center">Demo-CTA — kein echter Shop verlinkt</p>
     </div>
 
-    <!-- Restart -->
     <button id="restartBtn" class="mt-5 w-full text-sm text-stone-500 hover:text-stone-900 py-3 transition-colors">
       Neues Foto analysieren →
     </button>
 
-    <!-- Disclaimer -->
     <p class="text-xs text-stone-400 text-center mt-6 leading-relaxed">
       Keine medizinische Beratung. Diese Analyse ersetzt kein Gespräch mit Ärztin oder Ernährungsberater.
     </p>
@@ -149,52 +140,110 @@
 </div>
 
 <script>
-// Mock-Datenbank mit 5 Personas. Sequentiell durchrotiert, damit du systematisch alle Tonalitäten siehst.
+/**
+ * Health-Claim-Whitelist nach EU-Verordnung 432/2012
+ * Diese Formulierungen sind in der EU für Nährstoffe rechtssicher.
+ * Quelle: https://eur-lex.europa.eu/eli/reg/2012/432/oj
+ * Stand: Mai 2026
+ *
+ * Wenn das LLM später dynamisch Texte generiert, müssen alle Wirkaussagen
+ * an diese Strukturen anlehnen. "verbessert / heilt / verhindert" = verboten.
+ * "trägt bei zu / erhält / unterstützt" + funktionale Beschreibung = erlaubt.
+ */
+const HEALTH_CLAIMS = {
+  magnesium: [
+    "trägt zur Verringerung von Müdigkeit und Ermüdung bei",
+    "trägt zu einem normalen Energiestoffwechsel bei",
+    "trägt zur normalen Muskelfunktion bei",
+    "trägt zur normalen Funktion des Nervensystems bei",
+    "trägt zur normalen psychischen Funktion bei"
+  ],
+  vitaminC: [
+    "trägt zu einem normalen Energiestoffwechsel bei",
+    "trägt zur Verringerung von Müdigkeit und Ermüdung bei",
+    "erhöht die Eisenaufnahme",
+    "trägt zur normalen Funktion des Immunsystems bei",
+    "trägt zur normalen psychischen Funktion bei"
+  ],
+  bVitamine: [
+    "tragen zur normalen Funktion des Nervensystems bei",
+    "tragen zu einem normalen Energiestoffwechsel bei",
+    "tragen zur Verringerung von Müdigkeit und Ermüdung bei",
+    "tragen zur normalen psychischen Funktion bei"
+  ],
+  zink: [
+    "trägt zur normalen kognitiven Funktion bei",
+    "trägt zu einer normalen Eiweißsynthese bei",
+    "trägt zu einem normalen Stoffwechsel von Makronährstoffen bei",
+    "trägt zur Erhaltung normaler Knochen bei"
+  ],
+  chrom: [
+    "trägt zu einem normalen Stoffwechsel von Makronährstoffen bei",
+    "trägt zur Aufrechterhaltung eines normalen Blutzuckerspiegels bei"
+  ],
+  vitaminD: [
+    "trägt zu einer normalen Funktion des Immunsystems bei",
+    "trägt zu einer normalen Muskelfunktion bei",
+    "trägt zur Erhaltung normaler Knochen bei"
+  ],
+  eisen: [
+    "trägt zu einem normalen Sauerstofftransport im Körper bei",
+    "trägt zu einer normalen Bildung von roten Blutkörperchen bei",
+    "trägt zur Verringerung von Müdigkeit und Ermüdung bei",
+    "trägt zur normalen kognitiven Funktion bei"
+  ],
+  omega3: [
+    "trägt zu einer normalen Herzfunktion bei (DHA + EPA, ab 250 mg/Tag)",
+    "trägt zur Erhaltung einer normalen Gehirnfunktion bei (DHA, ab 250 mg/Tag)"
+  ]
+};
+
+// Mock-Datenbank — alle Wirk-Texte sind auf erlaubte Strukturen aus EU-VO 432/2012 angelehnt
 const mockResults = [
   {
     food: "Pizza Margherita",
     kcal: "580 kcal",
     macros: "30g Fett · 60g KH · 22g Protein",
     reverseQuestion: "Du suchst gerade schnelle Sättigung und Belohnung — wahrscheinlich nach einem Tag, der dich runtergezogen hat, stimmt's?",
-    insight: "Diese Kombi liefert kurzfristig Energie, aber die Glukose-Kurve fällt in 90–120 Minuten steil ab. Was du dann fühlst (Heißhunger, Konzentrationsloch) ist nicht Disziplin-Mangel, sondern Biochemie.",
-    nutrientFlag: "Wenig Magnesium und kaum Mikronährstoffe für stabile Energie über den Nachmittag.",
-    cta: "Drei Cofaktoren glätten genau diese Kurve — ohne dass du auf die Pizza verzichten musst."
+    insight: "Diese Kombi liefert kurzfristig Energie. Aber dein Blutzucker fällt nach 90–120 Minuten ab — das was du dann fühlst (Heißhunger, Konzentrationsloch) ist nicht Disziplin-Mangel, sondern dein Stoffwechsel der gerade nach Mikronährstoffen sucht.",
+    nutrientFlag: "Chrom trägt zur Aufrechterhaltung eines normalen Blutzuckerspiegels bei. Magnesium trägt zu einem normalen Energiestoffwechsel bei.",
+    cta: "Zwei Cofaktoren, die zu einem normalen Energiestoffwechsel beitragen — genau in dem Moment in dem dein Körper sie braucht."
   },
   {
     food: "Caesar Salat mit Hähnchen",
     kcal: "420 kcal",
     macros: "22g Fett · 18g KH · 38g Protein",
     reverseQuestion: "Du willst eigentlich nicht abnehmen — du willst länger durchhalten, ohne dieses Nachmittagstief, oder?",
-    insight: "Protein und Fett sind solide, aber das Dressing bringt versteckte Omega-6-Last. Dazu fehlen die Mineralien, die Protein überhaupt in Muskel-Aufbau übersetzen.",
-    nutrientFlag: "Zink und B-Vitamine — der Trainings-Output bleibt unter dem was möglich wäre.",
-    cta: "Zwei Cofaktoren machen aus diesem Salat das, was du dir eigentlich davon erhoffst."
+    insight: "Protein und Fett sind solide. Aber dein Körper braucht bestimmte Cofaktoren, damit Eiweiß überhaupt da landet, wo du es haben willst — im Muskel.",
+    nutrientFlag: "Zink trägt zu einer normalen Eiweißsynthese bei. B-Vitamine tragen zu einem normalen Energiestoffwechsel bei.",
+    cta: "Zwei Cofaktoren für eine normale Eiweißverwertung — damit der Salat das wird, was du dir davon erhoffst."
   },
   {
     food: "Schokoriegel",
     kcal: "245 kcal",
     macros: "13g Fett · 28g KH · 4g Protein",
     reverseQuestion: "Du brauchst gerade keinen Snack — du brauchst eine Pause vom Tag, und das hier ist die schnellste Variante, oder?",
-    insight: "Der Zucker triggert Dopamin in zwei Minuten, fällt aber so schnell wieder, dass du in einer Stunde den nächsten Riegel willst. Das ist kein Hungergefühl — das ist ein Belohnungs-Loop.",
-    nutrientFlag: "Chrom und Magnesium fehlen — genau die Stoffe die den Loop unterbrechen würden.",
-    cta: "Es gibt einen Cofaktor, der diesen Loop-Reflex spürbar reduziert. Kein Verzicht, weniger Drang."
+    insight: "Der Zucker triggert Dopamin in zwei Minuten, fällt aber so schnell wieder, dass du in einer Stunde den nächsten Riegel willst. Das ist kein Hungergefühl — das ist ein Belohnungs-Loop deines Blutzuckers.",
+    nutrientFlag: "Chrom trägt zur Aufrechterhaltung eines normalen Blutzuckerspiegels bei. Magnesium trägt zur normalen psychischen Funktion bei.",
+    cta: "Zwei Cofaktoren für einen stabilen Blutzucker — ohne Verzicht, mit weniger Drang zum nächsten Riegel."
   },
   {
     food: "Pasta Bolognese",
     kcal: "650 kcal",
     macros: "22g Fett · 78g KH · 32g Protein",
     reverseQuestion: "Du suchst gerade Komfort, nicht Treibstoff — heute war anstrengend, oder?",
-    insight: "Großer Kohlenhydrat-Block aktiviert Serotonin, das ist warum sich das so beruhigend anfühlt. Das ist nicht falsch, aber dein Körper zieht für die Verarbeitung Mineralien aus den Reserven.",
-    nutrientFlag: "B-Vitamine und Magnesium werden gerade verbraucht, ohne dass du sie nachfüllst.",
-    cta: "Eine kleine Routine nach kohlenhydratreichen Mahlzeiten — füllt was du gerade verbrauchst."
+    insight: "Großer Kohlenhydrat-Block aktiviert Serotonin, das beruhigt — vollkommen logisch. Dein Körper braucht aber B-Vitamine und Mineralien um diese Energie wirklich zu nutzen, und die zieht er gerade aus deinen Reserven.",
+    nutrientFlag: "B-Vitamine tragen zu einem normalen Energiestoffwechsel bei. Magnesium trägt zur Verringerung von Müdigkeit und Ermüdung bei.",
+    cta: "Eine kleine Routine nach kohlenhydratreichen Mahlzeiten — füllt zurück, was dein Körper gerade verbraucht."
   },
   {
     food: "Avocado Toast mit Ei",
     kcal: "390 kcal",
     macros: "24g Fett · 28g KH · 14g Protein",
     reverseQuestion: "Du optimierst gerade. Aber tief drin: du fragst dich, ob das wirklich so gesund ist wie es aussieht, oder?",
-    insight: "Die Kombi ist solide, aber Avocado und Ei zusammen mit Vollkornbrot binden Mineralien (Phytinsäure) — Eisenaufnahme sinkt um ~50% gegenüber dem was die Nährwerte versprechen.",
-    nutrientFlag: "Vitamin C beim Frühstück erhöht Eisen-Bioverfügbarkeit deutlich — meist fehlt's komplett.",
-    cta: "Ein einfacher Cofaktor zum Frühstück macht aus dem 'gesunden Toast' tatsächlich das was er verspricht."
+    insight: "Die Kombi ist solide. Aber Vollkorn enthält Phytinsäure, die Eisen bindet — was die Eisen-Aufnahme aus diesem Frühstück deutlich reduziert. Ein einfacher Trick löst das.",
+    nutrientFlag: "Vitamin C erhöht die Eisenaufnahme. Wird beim Frühstück fast immer übersehen.",
+    cta: "Ein einfacher Cofaktor zum Frühstück — damit die Nährwerte tatsächlich da ankommen, wo du sie haben willst."
   }
 ];
 
@@ -218,16 +267,13 @@ fileInput.addEventListener('change', (e) => {
   const file = e.target.files[0];
   if (!file) return;
 
-  // Show photo preview
   const reader = new FileReader();
   reader.onload = (ev) => { photoPreview.src = ev.target.result; };
   reader.readAsDataURL(file);
 
-  // Start loading state
   uploadCard.classList.add('hidden');
   loadingCard.classList.remove('hidden');
 
-  // Cycle loading messages
   let msgIdx = 0;
   loadingHint.textContent = loadingMessages[0];
   const msgInterval = setInterval(() => {
@@ -235,7 +281,6 @@ fileInput.addEventListener('change', (e) => {
     loadingHint.textContent = loadingMessages[msgIdx];
   }, 800);
 
-  // Fake delay 1.8s
   setTimeout(() => {
     clearInterval(msgInterval);
     showResult();
