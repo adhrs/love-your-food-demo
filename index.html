@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0a0a0a" />
+<title>Love Your Food — Ehrliche Analyse</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  :root { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }
+  body { -webkit-tap-highlight-color: transparent; }
+  .fade-in { animation: fadeIn 0.5s ease forwards; opacity: 0; }
+  @keyframes fadeIn { to { opacity: 1; transform: translateY(0); } }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+  .pulse-dot { animation: pulseDot 1.4s ease-in-out infinite; }
+  @keyframes pulseDot { 0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; } 40% { transform: scale(1); opacity: 1; } }
+  .hidden-input { position: absolute; opacity: 0; pointer-events: none; width: 0; height: 0; }
+</style>
+</head>
+<body class="bg-stone-50 text-stone-900 min-h-screen">
+
+<div class="max-w-xl mx-auto px-5 py-6 sm:py-10">
+
+  <!-- Header -->
+  <header class="mb-8 sm:mb-12">
+    <div class="flex items-center gap-2 mb-3">
+      <div class="w-2 h-2 rounded-full bg-emerald-500"></div>
+      <span class="text-xs font-medium tracking-wider uppercase text-stone-500">Love Your Food</span>
+    </div>
+    <h1 class="text-3xl sm:text-4xl font-semibold tracking-tight leading-tight">
+      Foto rein.<br/>
+      <span class="text-stone-500">Ehrliche Analyse raus.</span>
+    </h1>
+    <p class="mt-3 text-stone-600 text-sm sm:text-base">
+      Wir zählen keine Kalorien. Wir zeigen dir, was hinter deinem Essen wirklich steckt.
+    </p>
+  </header>
+
+  <!-- Upload Card -->
+  <section id="uploadCard" class="bg-white rounded-3xl border border-stone-200 p-6 sm:p-8 shadow-sm">
+    <div class="text-center">
+      <div class="w-14 h-14 mx-auto mb-4 rounded-full bg-stone-100 flex items-center justify-center">
+        <svg class="w-7 h-7 text-stone-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
+          <circle cx="12" cy="13" r="4"/>
+        </svg>
+      </div>
+      <h2 class="text-lg font-semibold mb-1">Foto deines Essens</h2>
+      <p class="text-sm text-stone-500 mb-5">Tippe unten — auf Handy öffnet sich direkt die Kamera.</p>
+
+      <label for="fileInput" class="block w-full">
+        <span class="inline-flex w-full justify-center items-center gap-2 bg-stone-900 hover:bg-stone-800 active:bg-stone-700 text-white font-medium py-4 px-6 rounded-2xl cursor-pointer transition-colors select-none">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+            <circle cx="12" cy="13" r="4"/>
+          </svg>
+          Foto aufnehmen
+        </span>
+      </label>
+      <input id="fileInput" class="hidden-input" type="file" accept="image/*" capture="environment" />
+
+      <p class="mt-3 text-xs text-stone-400">
+        Demo · keine Daten werden gespeichert
+      </p>
+    </div>
+  </section>
+
+  <!-- Loading State -->
+  <section id="loadingCard" class="hidden bg-white rounded-3xl border border-stone-200 p-8 shadow-sm text-center">
+    <div class="flex justify-center gap-1.5 mb-4">
+      <div class="w-2.5 h-2.5 rounded-full bg-emerald-500 pulse-dot" style="animation-delay: 0s"></div>
+      <div class="w-2.5 h-2.5 rounded-full bg-emerald-500 pulse-dot" style="animation-delay: 0.16s"></div>
+      <div class="w-2.5 h-2.5 rounded-full bg-emerald-500 pulse-dot" style="animation-delay: 0.32s"></div>
+    </div>
+    <p class="text-sm font-medium text-stone-700">Wir lesen dein Essen…</p>
+    <p class="text-xs text-stone-500 mt-1" id="loadingHint">Bild wird analysiert</p>
+  </section>
+
+  <!-- Result Card -->
+  <section id="resultCard" class="hidden">
+    <!-- Photo Preview -->
+    <div id="photoPreviewWrap" class="mb-4 rounded-2xl overflow-hidden border border-stone-200 bg-stone-100">
+      <img id="photoPreview" class="w-full h-48 sm:h-56 object-cover" alt="" />
+    </div>
+
+    <!-- Headline -->
+    <div class="bg-white rounded-3xl border border-stone-200 p-6 sm:p-8 shadow-sm fade-in">
+      <p class="text-xs font-medium tracking-wider uppercase text-stone-400 mb-2">Was wir sehen</p>
+      <h2 id="foodName" class="text-2xl font-semibold tracking-tight mb-3">—</h2>
+
+      <div class="flex flex-wrap gap-x-5 gap-y-2 text-sm pb-5 border-b border-stone-100">
+        <div>
+          <span class="text-stone-400">Kalorien</span>
+          <span id="kcal" class="ml-1 font-medium">—</span>
+        </div>
+        <div>
+          <span class="text-stone-400">Makros</span>
+          <span id="macros" class="ml-1 font-medium">—</span>
+        </div>
+      </div>
+
+      <!-- The Reverse Question -->
+      <div class="mt-5">
+        <p class="text-xs font-medium tracking-wider uppercase text-emerald-700 mb-2">Wahrnehmungs-Check</p>
+        <p id="reverseQuestion" class="text-lg leading-snug font-medium text-stone-800">—</p>
+      </div>
+
+      <!-- Insight -->
+      <div class="mt-5 pt-5 border-t border-stone-100">
+        <p class="text-xs font-medium tracking-wider uppercase text-stone-400 mb-2">Was wirklich passiert</p>
+        <p id="insight" class="text-sm leading-relaxed text-stone-700">—</p>
+      </div>
+
+      <!-- Flag -->
+      <div class="mt-5 flex items-start gap-3 bg-amber-50 border border-amber-100 rounded-2xl p-4">
+        <svg class="w-5 h-5 text-amber-700 flex-shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+          <line x1="12" y1="9" x2="12" y2="13"/>
+          <line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg>
+        <div>
+          <p class="text-xs font-semibold text-amber-900 mb-0.5">Mögliche Lücke</p>
+          <p id="nutrientFlag" class="text-sm text-amber-900/80">—</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- CTA -->
+    <div class="bg-stone-900 text-stone-100 rounded-3xl p-6 sm:p-7 mt-4 fade-in" style="animation-delay: 0.15s">
+      <p class="text-xs font-medium tracking-wider uppercase text-emerald-400 mb-2">Empfehlung</p>
+      <p id="cta" class="text-base sm:text-lg leading-snug font-medium mb-5">—</p>
+      <button class="w-full bg-emerald-500 hover:bg-emerald-400 active:bg-emerald-600 text-stone-900 font-semibold py-3.5 rounded-2xl transition-colors">
+        Zeig mir die passenden Cofaktoren
+      </button>
+      <p class="text-xs text-stone-500 mt-3 text-center">Demo-CTA — kein echter Shop verlinkt</p>
+    </div>
+
+    <!-- Restart -->
+    <button id="restartBtn" class="mt-5 w-full text-sm text-stone-500 hover:text-stone-900 py-3 transition-colors">
+      Neues Foto analysieren →
+    </button>
+
+    <!-- Disclaimer -->
+    <p class="text-xs text-stone-400 text-center mt-6 leading-relaxed">
+      Keine medizinische Beratung. Diese Analyse ersetzt kein Gespräch mit Ärztin oder Ernährungsberater.
+    </p>
+  </section>
+
+</div>
+
+<script>
+// Mock-Datenbank mit 5 Personas. Sequentiell durchrotiert, damit du systematisch alle Tonalitäten siehst.
+const mockResults = [
+  {
+    food: "Pizza Margherita",
+    kcal: "580 kcal",
+    macros: "30g Fett · 60g KH · 22g Protein",
+    reverseQuestion: "Du suchst gerade schnelle Sättigung und Belohnung — wahrscheinlich nach einem Tag, der dich runtergezogen hat, stimmt's?",
+    insight: "Diese Kombi liefert kurzfristig Energie, aber die Glukose-Kurve fällt in 90–120 Minuten steil ab. Was du dann fühlst (Heißhunger, Konzentrationsloch) ist nicht Disziplin-Mangel, sondern Biochemie.",
+    nutrientFlag: "Wenig Magnesium und kaum Mikronährstoffe für stabile Energie über den Nachmittag.",
+    cta: "Drei Cofaktoren glätten genau diese Kurve — ohne dass du auf die Pizza verzichten musst."
+  },
+  {
+    food: "Caesar Salat mit Hähnchen",
+    kcal: "420 kcal",
+    macros: "22g Fett · 18g KH · 38g Protein",
+    reverseQuestion: "Du willst eigentlich nicht abnehmen — du willst länger durchhalten, ohne dieses Nachmittagstief, oder?",
+    insight: "Protein und Fett sind solide, aber das Dressing bringt versteckte Omega-6-Last. Dazu fehlen die Mineralien, die Protein überhaupt in Muskel-Aufbau übersetzen.",
+    nutrientFlag: "Zink und B-Vitamine — der Trainings-Output bleibt unter dem was möglich wäre.",
+    cta: "Zwei Cofaktoren machen aus diesem Salat das, was du dir eigentlich davon erhoffst."
+  },
+  {
+    food: "Schokoriegel",
+    kcal: "245 kcal",
+    macros: "13g Fett · 28g KH · 4g Protein",
+    reverseQuestion: "Du brauchst gerade keinen Snack — du brauchst eine Pause vom Tag, und das hier ist die schnellste Variante, oder?",
+    insight: "Der Zucker triggert Dopamin in zwei Minuten, fällt aber so schnell wieder, dass du in einer Stunde den nächsten Riegel willst. Das ist kein Hungergefühl — das ist ein Belohnungs-Loop.",
+    nutrientFlag: "Chrom und Magnesium fehlen — genau die Stoffe die den Loop unterbrechen würden.",
+    cta: "Es gibt einen Cofaktor, der diesen Loop-Reflex spürbar reduziert. Kein Verzicht, weniger Drang."
+  },
+  {
+    food: "Pasta Bolognese",
+    kcal: "650 kcal",
+    macros: "22g Fett · 78g KH · 32g Protein",
+    reverseQuestion: "Du suchst gerade Komfort, nicht Treibstoff — heute war anstrengend, oder?",
+    insight: "Großer Kohlenhydrat-Block aktiviert Serotonin, das ist warum sich das so beruhigend anfühlt. Das ist nicht falsch, aber dein Körper zieht für die Verarbeitung Mineralien aus den Reserven.",
+    nutrientFlag: "B-Vitamine und Magnesium werden gerade verbraucht, ohne dass du sie nachfüllst.",
+    cta: "Eine kleine Routine nach kohlenhydratreichen Mahlzeiten — füllt was du gerade verbrauchst."
+  },
+  {
+    food: "Avocado Toast mit Ei",
+    kcal: "390 kcal",
+    macros: "24g Fett · 28g KH · 14g Protein",
+    reverseQuestion: "Du optimierst gerade. Aber tief drin: du fragst dich, ob das wirklich so gesund ist wie es aussieht, oder?",
+    insight: "Die Kombi ist solide, aber Avocado und Ei zusammen mit Vollkornbrot binden Mineralien (Phytinsäure) — Eisenaufnahme sinkt um ~50% gegenüber dem was die Nährwerte versprechen.",
+    nutrientFlag: "Vitamin C beim Frühstück erhöht Eisen-Bioverfügbarkeit deutlich — meist fehlt's komplett.",
+    cta: "Ein einfacher Cofaktor zum Frühstück macht aus dem 'gesunden Toast' tatsächlich das was er verspricht."
+  }
+];
+
+let cycleIndex = 0;
+
+const fileInput = document.getElementById('fileInput');
+const uploadCard = document.getElementById('uploadCard');
+const loadingCard = document.getElementById('loadingCard');
+const resultCard = document.getElementById('resultCard');
+const restartBtn = document.getElementById('restartBtn');
+const photoPreview = document.getElementById('photoPreview');
+const loadingHint = document.getElementById('loadingHint');
+
+const loadingMessages = [
+  "Bild wird analysiert",
+  "Mikronährstoff-Profile abgleichen",
+  "Wahrnehmungs-Muster prüfen"
+];
+
+fileInput.addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  // Show photo preview
+  const reader = new FileReader();
+  reader.onload = (ev) => { photoPreview.src = ev.target.result; };
+  reader.readAsDataURL(file);
+
+  // Start loading state
+  uploadCard.classList.add('hidden');
+  loadingCard.classList.remove('hidden');
+
+  // Cycle loading messages
+  let msgIdx = 0;
+  loadingHint.textContent = loadingMessages[0];
+  const msgInterval = setInterval(() => {
+    msgIdx = (msgIdx + 1) % loadingMessages.length;
+    loadingHint.textContent = loadingMessages[msgIdx];
+  }, 800);
+
+  // Fake delay 1.8s
+  setTimeout(() => {
+    clearInterval(msgInterval);
+    showResult();
+  }, 1800);
+});
+
+function showResult() {
+  const data = mockResults[cycleIndex];
+  cycleIndex = (cycleIndex + 1) % mockResults.length;
+
+  document.getElementById('foodName').textContent = data.food;
+  document.getElementById('kcal').textContent = data.kcal;
+  document.getElementById('macros').textContent = data.macros;
+  document.getElementById('reverseQuestion').textContent = data.reverseQuestion;
+  document.getElementById('insight').textContent = data.insight;
+  document.getElementById('nutrientFlag').textContent = data.nutrientFlag;
+  document.getElementById('cta').textContent = data.cta;
+
+  loadingCard.classList.add('hidden');
+  resultCard.classList.remove('hidden');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+restartBtn.addEventListener('click', () => {
+  resultCard.classList.add('hidden');
+  uploadCard.classList.remove('hidden');
+  fileInput.value = '';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+</script>
+</body>
+</html>
